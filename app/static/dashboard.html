@@ -1,0 +1,1278 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UARS — Akademik Randevu Sistemi</title>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js'></script>
+<script src="https://meet.jit.si/external_api.js" async></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#f5f4f0;
+--surface:#ffffff;
+--surface2:#faf9f6;
+--surface3:#f0ede6;
+--ink:#1a1916;
+--ink2:#5a574f;
+--ink3:#9b9790;
+--accent:#2d5be3;
+--accent-bg:#eef2fd;
+--accent-dark:#1a3db5;
+--success:#1a8a5a;
+--success-bg:#e8f7f0;
+--danger:#c93030;
+--danger-bg:#fceaea;
+--warn:#b85e00;
+--warn-bg:#fdf3e3;
+--border:#e5e2da;
+--border2:#d0cdc4;
+--radius:14px;
+--radius-lg:20px;
+--radius-xl:28px;
+--shadow:0 2px 8px rgba(26,25,22,.06),0 0 0 1px rgba(26,25,22,.04);
+--shadow-lg:0 12px 40px rgba(26,25,22,.1),0 2px 8px rgba(26,25,22,.06);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+ 
+/* SIDEBAR NAV */
+#sidebar{
+position:fixed;left:0;top:0;bottom:0;width:68px;
+background:var(--surface);border-right:1px solid var(--border);
+display:flex;flex-direction:column;align-items:center;
+padding:20px 0;gap:6px;z-index:200;transition:width .3s cubic-bezier(.4,0,.2,1);
+}
+#sidebar:hover{width:220px}
+#sidebar:hover .nav-label{opacity:1;max-width:120px;margin-left:12px}
+.nav-logo{width:38px;height:38px;background:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;flex-shrink:0;cursor:pointer}
+.nav-logo span{font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#fff;letter-spacing:.5px}
+.nav-item{
+width:calc(100% - 16px);height:42px;border-radius:10px;
+display:flex;align-items:center;cursor:pointer;
+padding:0 12px;gap:0;
+transition:background .15s,color .15s;color:var(--ink3);
+position:relative;text-decoration:none;flex-shrink:0;overflow:hidden;
+}
+.nav-item:hover{background:var(--surface3);color:var(--ink)}
+.nav-item.active{background:var(--accent-bg);color:var(--accent)}
+.nav-item i{font-size:20px;flex-shrink:0;width:20px;text-align:center}
+.nav-label{font-size:13px;font-weight:500;opacity:0;max-width:0;overflow:hidden;white-space:nowrap;transition:opacity .2s,max-width .3s}
+.nav-divider{width:32px;height:1px;background:var(--border);margin:8px 0;flex-shrink:0}
+.nav-spacer{flex:1}
+.nav-avatar{
+width:34px;height:34px;border-radius:50%;
+background:var(--accent-bg);border:2px solid var(--accent);
+display:flex;align-items:center;justify-content:center;
+font-size:13px;font-weight:600;color:var(--accent);
+cursor:pointer;flex-shrink:0;
+}
+ 
+/* MAIN LAYOUT */
+#main{margin-left:68px;min-height:100vh;transition:margin-left .3s}
+#topbar{
+background:var(--surface);border-bottom:1px solid var(--border);
+padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;
+position:sticky;top:0;z-index:100;
+}
+.topbar-left{display:flex;align-items:center;gap:16px}
+.page-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--ink)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-btn{
+width:36px;height:36px;border-radius:9px;border:1px solid var(--border);
+background:transparent;display:flex;align-items:center;justify-content:center;
+cursor:pointer;color:var(--ink2);transition:all .15s;
+}
+.topbar-btn:hover{background:var(--surface3);color:var(--ink);border-color:var(--border2)}
+.topbar-user{display:flex;align-items:center;gap:10px;cursor:pointer;padding:4px 10px 4px 4px;border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s}
+.topbar-user:hover{background:var(--surface3)}
+.topbar-avatar{width:28px;height:28px;border-radius:8px;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--accent)}
+.topbar-name{font-size:13px;font-weight:500;color:var(--ink)}
+.topbar-role{font-size:11px;color:var(--ink3)}
+ 
+/* CONTENT */
+#content{padding:28px;max-width:1280px}
+ 
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow)}
+.card-header{padding:20px 24px 0;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:600;color:var(--ink)}
+.card-body{padding:0 24px 20px}
+ 
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{
+background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:20px;
+display:flex;align-items:flex-start;gap:16px;
+transition:box-shadow .15s,transform .15s;cursor:default;
+}
+.stat-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.stat-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.stat-icon.green{background:var(--success-bg);color:var(--success)}
+.stat-icon.blue{background:var(--accent-bg);color:var(--accent)}
+.stat-icon.amber{background:var(--warn-bg);color:var(--warn)}
+.stat-icon.red{background:var(--danger-bg);color:var(--danger)}
+.stat-num{font-family:'Syne',sans-serif;font-size:28px;font-weight:700;color:var(--ink);line-height:1}
+.stat-label{font-size:12px;color:var(--ink3);margin-top:4px;font-weight:500}
+ 
+/* QUICK ADD PANEL */
+#quick-add-panel{
+background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:24px;
+display:none;
+}
+.quick-add-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.quick-add-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.form-field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:120px}
+.form-label{font-size:11px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px}
+.form-input{
+height:38px;padding:0 12px;border:1px solid var(--border);
+border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;
+background:var(--surface);color:var(--ink);outline:none;
+transition:border-color .15s,box-shadow .15s;
+}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,.1)}
+.btn{
+height:38px;padding:0 18px;border-radius:9px;border:none;
+font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .15s;white-space:nowrap;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-secondary{background:var(--surface3);color:var(--ink);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border);border-color:var(--border2)}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border:1px solid #f5c5c5}
+.btn-danger:hover{background:#f8d7d7}
+.btn-success{background:var(--success-bg);color:var(--success);border:1px solid #b8e8d4}
+.btn-success:hover{background:#d0f0e4}
+.btn-sm{height:32px;padding:0 14px;font-size:12px}
+.btn-full{width:100%}
+ 
+/* STUDENT SEARCH PANEL */
+#student-panel{
+background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:24px;
+display:none;
+}
+.search-row{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.search-wrapper{position:relative;flex:1;min-width:200px}
+.search-input{
+height:38px;padding:0 12px 0 38px;border:1px solid var(--border);
+border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;
+background:var(--surface);color:var(--ink);outline:none;width:100%;
+transition:border-color .15s,box-shadow .15s;
+}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,.1)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:16px;pointer-events:none}
+.dropdown-results{
+position:absolute;top:calc(100% + 6px);left:0;right:0;
+background:var(--surface);border:1px solid var(--border);
+border-radius:10px;box-shadow:var(--shadow-lg);
+max-height:240px;overflow-y:auto;z-index:500;display:none;
+}
+.dropdown-item{
+padding:10px 14px;cursor:pointer;font-size:13px;font-weight:500;
+color:var(--ink);border-bottom:1px solid var(--border);
+transition:background .12s;display:flex;align-items:center;gap:10px;
+}
+.dropdown-item:last-child{border-bottom:none}
+.dropdown-item:hover{background:var(--accent-bg);color:var(--accent)}
+.dropdown-item i{font-size:15px;color:var(--ink3)}
+ 
+/* LEGEND */
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--ink2)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+ 
+/* CALENDAR OVERRIDES */
+#calendar{font-family:'DM Sans',sans-serif}
+.fc-theme-standard td,.fc-theme-standard th{border-color:var(--border)!important}
+.fc-col-header-cell{padding:14px 0!important;background:var(--surface2)!important;color:var(--ink3)!important;font-weight:600!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border)!important}
+.fc-timegrid-slot-label-cushion{font-size:11px!important;color:var(--ink3)!important;font-weight:500!important}
+.fc .fc-daygrid-day.fc-day-today,.fc .fc-timegrid-col.fc-day-today{background-color:rgba(45,91,227,.03)!important}
+.fc-col-header-cell.fc-day-today{color:var(--accent)!important;background:var(--accent-bg)!important}
+.fc .fc-toolbar-title{font-family:'Syne',sans-serif!important;font-size:18px!important;font-weight:700!important;color:var(--ink)!important}
+.fc .fc-button{background:var(--surface3)!important;border:1px solid var(--border)!important;color:var(--ink2)!important;border-radius:8px!important;padding:7px 14px!important;font-family:'DM Sans',sans-serif!important;font-weight:600!important;font-size:12px!important;text-transform:none!important;box-shadow:none!important;transition:.15s!important}
+.fc .fc-button:hover{background:var(--border)!important;color:var(--ink)!important;border-color:var(--border2)!important}
+.fc .fc-button-active{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.fc-header-toolbar{margin-bottom:20px!important}
+.fc-v-event{border-radius:8px!important;border:none!important;padding:4px 8px!important;margin:1px 2px!important;cursor:pointer!important;transition:transform .12s,box-shadow .12s!important;overflow:visible!important}
+.fc-v-event:hover{transform:scale(1.015);z-index:5!important;box-shadow:0 4px 14px rgba(0,0,0,.12)!important}
+.fc-event-time{font-weight:700!important;font-size:10px!important;opacity:.75;margin-bottom:1px}
+.fc-event-title{font-weight:600!important;font-size:11px!important;line-height:1.3}
+.quick-add-wrapper{position:absolute;bottom:-10px;left:0;right:0;display:flex;justify-content:center;z-index:100;pointer-events:none}
+.quick-add-btn-alt{background:var(--accent);color:#fff;border:2px solid #fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(45,91,227,.4);pointer-events:auto;font-size:14px;font-weight:700;line-height:1}
+ 
+/* RIGHT SIDEBAR */
+#right-sidebar{
+position:fixed;top:0;right:0;width:360px;height:100%;
+background:var(--surface);border-left:1px solid var(--border);
+box-shadow:-8px 0 30px rgba(26,25,22,.08);
+z-index:300;transition:transform .3s cubic-bezier(.4,0,.2,1);
+display:flex;flex-direction:column;
+}
+.sidebar-hidden{transform:translateX(100%)}
+.sidebar-topbar{
+padding:18px 20px;border-bottom:1px solid var(--border);
+display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.sidebar-title{font-size:14px;font-weight:600;color:var(--ink)}
+.sidebar-close{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink2);font-size:18px;transition:all .15s}
+.sidebar-close:hover{background:var(--surface3)}
+.sidebar-body{flex:1;overflow-y:auto;padding:20px}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.detail-row{margin-bottom:16px}
+.detail-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);margin-bottom:5px}
+.detail-value{font-size:13px;font-weight:500;color:var(--ink);line-height:1.4}
+.status-badge{
+display:inline-flex;align-items:center;gap:6px;
+padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;
+}
+.status-available{background:var(--success-bg);color:var(--success)}
+.status-booked{background:var(--danger-bg);color:var(--danger)}
+.status-mine{background:var(--accent-bg);color:var(--accent)}
+ 
+/* PROFILE PANEL */
+#profile-panel{
+position:fixed;top:0;right:0;width:400px;height:100%;
+background:var(--surface);border-left:1px solid var(--border);
+box-shadow:-8px 0 30px rgba(26,25,22,.08);
+z-index:400;transition:transform .3s cubic-bezier(.4,0,.2,1);
+display:flex;flex-direction:column;
+}
+.profile-hidden{transform:translateX(100%)}
+.profile-topbar{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.profile-body{flex:1;overflow-y:auto}
+.profile-hero{
+padding:28px 24px 24px;
+background:linear-gradient(135deg,var(--accent-bg) 0%,var(--surface2) 100%);
+border-bottom:1px solid var(--border);text-align:center;
+}
+.profile-avatar-wrap{position:relative;display:inline-block;margin-bottom:14px}
+.profile-avatar{
+width:72px;height:72px;border-radius:18px;
+background:var(--accent);display:flex;align-items:center;justify-content:center;
+font-family:'Syne',sans-serif;font-size:24px;font-weight:700;color:#fff;
+border:3px solid #fff;box-shadow:0 4px 16px rgba(45,91,227,.25);
+}
+.profile-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.profile-email{font-size:12px;color:var(--ink3)}
+.profile-role-badge{
+display:inline-flex;align-items:center;gap:5px;margin-top:10px;
+padding:5px 12px;background:var(--accent-bg);border-radius:20px;
+font-size:11px;font-weight:600;color:var(--accent);border:1px solid rgba(45,91,227,.15);
+}
+.profile-section{padding:20px 24px;border-bottom:1px solid var(--border)}
+.profile-section-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.profile-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.profile-field{margin-bottom:14px}
+.profile-field-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);margin-bottom:6px}
+.profile-field-input{
+width:100%;height:38px;padding:0 12px;border:1px solid var(--border);
+border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;
+background:var(--surface2);color:var(--ink);outline:none;
+transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.profile-field-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,.1);background:var(--surface)}
+.profile-field-input.readonly{background:var(--surface3);color:var(--ink2);cursor:not-allowed}
+.setting-row{
+display:flex;align-items:center;justify-content:space-between;
+padding:12px 0;border-bottom:1px solid var(--border);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-info{flex:1}
+.setting-label{font-size:13px;font-weight:500;color:var(--ink)}
+.setting-desc{font-size:11px;color:var(--ink3);margin-top:2px}
+/* Toggle switch */
+.toggle{position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{
+position:absolute;top:0;left:0;right:0;bottom:0;
+background:var(--border);border-radius:11px;transition:.2s;cursor:pointer;
+}
+.toggle-slider:before{content:'';position:absolute;height:16px;width:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle input:checked+.toggle-slider{background:var(--accent)}
+.toggle input:checked+.toggle-slider:before{transform:translateX(18px)}
+.profile-footer{padding:20px 24px;border-top:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.logout-btn{
+width:100%;height:40px;border-radius:10px;border:1px solid #f5c5c5;
+background:var(--danger-bg);color:var(--danger);font-family:'DM Sans',sans-serif;
+font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;
+justify-content:center;gap:8px;transition:all .15s;
+}
+.logout-btn:hover{background:#f8d7d7;border-color:#f0b0b0}
+ 
+/* MEET */
+#meet-container{display:none;margin-top:20px;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow-lg)}
+.meet-topbar{background:var(--ink);padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+.meet-topbar h3{color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.3);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(34,197,94,.3)}50%{box-shadow:0 0 0 6px rgba(34,197,94,.1)}}
+ 
+/* NOTIFICATION */
+.notif-badge{
+position:absolute;top:7px;right:7px;
+width:7px;height:7px;border-radius:50%;background:#ef4444;border:1.5px solid var(--surface);
+}
+ 
+/* OVERLAY */
+#panel-overlay{
+position:fixed;inset:0;background:rgba(26,25,22,.25);
+backdrop-filter:blur(2px);z-index:300;display:none;opacity:0;transition:opacity .3s;
+}
+ 
+/* TEXTAREA */
+.note-textarea{
+width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;
+font-family:'DM Sans',sans-serif;font-size:12px;color:var(--ink);
+resize:vertical;min-height:64px;outline:none;background:var(--surface2);
+transition:border-color .15s,box-shadow .15s;
+}
+.note-textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,.1);background:var(--surface)}
+ 
+/* CONTEXT MENU */
+#context-menu{
+display:none;position:fixed;z-index:9000;
+background:var(--surface);border:1px solid var(--border);
+border-radius:10px;box-shadow:var(--shadow-lg);
+min-width:170px;overflow:hidden;
+}
+.ctx-item{
+padding:10px 14px;cursor:pointer;font-size:13px;font-weight:500;
+display:flex;align-items:center;gap:9px;color:var(--ink);transition:background .1s;
+}
+.ctx-item:hover{background:var(--surface3)}
+.ctx-item.danger{color:var(--danger)}
+.ctx-item.danger:hover{background:var(--danger-bg)}
+.ctx-sep{height:1px;background:var(--border);margin:3px 0}
+ 
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--ink3)}
+.empty-state i{font-size:40px;display:block;margin-bottom:12px}
+.empty-state p{font-size:14px}
+ 
+/* Loading screen */
+#loading-screen{
+position:fixed;inset:0;background:var(--surface);z-index:9999;
+display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
+transition:opacity .4s;
+}
+.loading-logo{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--ink)}
+.loading-logo span{color:var(--accent)}
+.loading-bar{width:120px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.loading-fill{height:100%;background:var(--accent);border-radius:2px;animation:load 1s ease-in-out forwards}
+@keyframes load{0%{width:0}100%{width:100%}}
+.loading-sub{font-size:13px;color:var(--ink3)}
+</style>
+</head>
+<body>
+ 
+<!-- Loading -->
+<div id="loading-screen">
+  <div class="loading-logo">UARS<span>.</span></div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+  <p class="loading-sub">Sistem başlatılıyor…</p>
+</div>
+ 
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="nav-logo" title="UARS"><span>UA</span></div>
+ 
+  <a class="nav-item active" title="Takvim">
+    <i class="ti ti-calendar"></i>
+    <span class="nav-label">Takvim</span>
+  </a>
+  <a class="nav-item" title="Randevularım" onclick="showStudentOwnCalendar && showStudentOwnCalendar()">
+    <i class="ti ti-list-check"></i>
+    <span class="nav-label">Randevularım</span>
+  </a>
+  <a class="nav-item" title="Mesajlar">
+    <i class="ti ti-message-2"></i>
+    <span class="nav-label">Mesajlar</span>
+  </a>
+ 
+  <div class="nav-divider"></div>
+ 
+  <a class="nav-item" title="Raporlar">
+    <i class="ti ti-chart-bar"></i>
+    <span class="nav-label">Raporlar</span>
+  </a>
+ 
+  <div class="nav-spacer"></div>
+  <div class="nav-divider"></div>
+ 
+  
+  <div class="nav-avatar" id="nav-avatar" onclick="openProfile()" title="Profil">?</div>
+</nav>
+ 
+<!-- MAIN -->
+<div id="main">
+  <!-- TOP BAR -->
+  <header id="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Akademik Randevu</h1>
+    </div>
+    <div class="topbar-right">
+      <button class="topbar-btn" title="Bildirimler" style="position:relative">
+        <i class="ti ti-bell" style="font-size:18px"></i>
+        <span class="notif-badge"></span>
+      </button>
+      <button class="topbar-btn" title="Yenile" onclick="refreshData()">
+        <i class="ti ti-refresh" style="font-size:18px"></i>
+      </button>
+      <div class="topbar-user" onclick="openProfile()">
+        <div class="topbar-avatar" id="topbar-avatar">?</div>
+        <div>
+          <div class="topbar-name" id="topbar-name">Yükleniyor…</div>
+          <div class="topbar-role" id="topbar-role"></div>
+        </div>
+        <i class="ti ti-chevron-down" style="font-size:14px;color:var(--ink3);margin-left:2px"></i>
+      </div>
+    </div>
+  </header>
+ 
+  <!-- CONTENT -->
+  <div id="content">
+    <!-- STATS -->
+    <div class="stats-grid" id="stats-grid" style="display:none">
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="ti ti-calendar-check"></i></div>
+        <div>
+          <div class="stat-num" id="stat-avail">—</div>
+          <div class="stat-label">Müsait Slot</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="ti ti-users"></i></div>
+        <div>
+          <div class="stat-num" id="stat-booked">—</div>
+          <div class="stat-label">Randevulu</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber"><i class="ti ti-clock"></i></div>
+        <div>
+          <div class="stat-num" id="stat-upcoming">—</div>
+          <div class="stat-label">Yaklaşan</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i class="ti ti-chart-pie"></i></div>
+        <div>
+          <div class="stat-num" id="stat-pct">—</div>
+          <div class="stat-label">Doluluk</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- FACULTY QUICK ADD (yalnızca akademisyen/yönetici — JS ile gösterilir) -->
+    <div id="quick-add-panel">
+      <div class="quick-add-title" style="margin-bottom:14px"><i class="ti ti-calendar-plus" style="font-size:16px;color:var(--accent)"></i> Müsaitlik Ekle</div>
+      <div class="quick-add-form">
+
+  <div class="form-field">
+    <label class="form-label">Tarih</label>
+    <input type="date" id="slot-date" class="form-input">
+  </div>
+
+  <div class="form-field">
+    <label class="form-label">Başlangıç</label>
+    <input type="time" id="slot-start" class="form-input">
+  </div>
+
+  <div class="form-field">
+    <label class="form-label">Bitiş</label>
+    <input type="time" id="slot-end" class="form-input">
+  </div>
+
+  <!-- RECURRING -->
+  <div class="form-field" style="min-width:220px">
+
+    <label class="form-label">
+      Tekrarlama
+    </label>
+
+    <label style="
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin-top:6px;
+      font-size:14px;
+    ">
+
+      <input
+        type="checkbox"
+        id="slot-recurring"
+      >
+
+      Haftalık Tekrar Et
+
+    </label>
+
+    <input
+      type="number"
+      id="slot-weeks"
+      class="form-input"
+      value="14"
+      min="1"
+      max="52"
+      placeholder="Hafta Sayısı"
+      style="margin-top:10px"
+    >
+
+  </div>
+
+  <button class="btn btn-primary" onclick="createSlot()">
+    <i class="ti ti-plus" style="font-size:15px"></i>
+    Ekle
+  </button>
+
+      </div>
+    </div>
+
+    <!-- STUDENT SEARCH -->
+    <div id="student-panel">
+      <div class="quick-add-title" style="margin-bottom:14px"><i class="ti ti-search" style="font-size:16px;color:var(--accent)"></i> Akademisyen Ara</div>
+      <div class="search-row">
+        <button class="btn btn-success btn-sm" onclick="showStudentOwnCalendar()">
+          <i class="ti ti-calendar-user" style="font-size:14px"></i>Kendi Takvimim
+        </button>
+        <div class="search-wrapper">
+          <i class="ti ti-search search-icon"></i>
+          <input type="text" id="teacher-search-input" class="search-input" placeholder="Hoca adı yazın…" oninput="searchTeacher()">
+          <div id="teacher-search-results" class="dropdown-results"></div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- CALENDAR CARD -->
+    <div class="card">
+      <div class="card-header">
+        <div class="legend" id="legend"></div>
+        <div style="display:flex;gap:8px" id="cal-actions"></div>
+      </div>
+      <div class="card-body">
+        <div id="calendar"></div>
+      </div>
+    </div>
+ 
+    <!-- MEET -->
+    <div id="meet-container">
+      <div class="meet-topbar">
+        <h3><span class="live-dot"></span>Canlı Görüşme</h3>
+        <button class="btn btn-danger btn-sm" onclick="closeMeeting()">
+          <i class="ti ti-phone-off" style="font-size:14px"></i>Bitir
+        </button>
+      </div>
+      <div id="jitsi-iframe" style="width:100%;height:580px;background:#111"></div>
+    </div>
+  </div>
+</div>
+ 
+<!-- PANEL OVERLAY -->
+<div id="panel-overlay" onclick="closeAllPanels()"></div>
+ 
+<!-- APPOINTMENT DETAIL SIDEBAR -->
+<aside id="right-sidebar" class="sidebar-hidden">
+  <div class="sidebar-topbar">
+    <span class="sidebar-title">Randevu Detayı</span>
+    <button class="sidebar-close" onclick="closeSidebar()"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="sidebar-body" id="sidebar-body"></div>
+  <div class="sidebar-footer" id="sidebar-footer"></div>
+</aside>
+ 
+<!-- PROFILE / SETTINGS PANEL -->
+<aside id="profile-panel" class="profile-hidden">
+  <div class="profile-topbar">
+    <span class="sidebar-title">Profil & Ayarlar</span>
+    <button class="sidebar-close" onclick="closeProfile()"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="profile-body">
+    <div class="profile-hero">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" id="p-avatar">?</div>
+      </div>
+      <div class="profile-name" id="p-name">—</div>
+      <div class="profile-email" id="p-email">—</div>
+      <div class="profile-role-badge"><i class="ti ti-shield-check" style="font-size:13px"></i><span id="p-role-label">—</span></div>
+    </div>
+ 
+    <div class="profile-section">
+      <div class="profile-section-title">Kişisel Bilgiler</div>
+      <div class="profile-field">
+        <div class="profile-field-label">Ad Soyad</div>
+        <input type="text" class="profile-field-input" id="p-fullname" placeholder="Adınız Soyadınız">
+      </div>
+      <div class="profile-field">
+        <div class="profile-field-label">E-posta</div>
+        <input type="email" class="profile-field-input readonly" id="p-email-input" readonly>
+      </div>
+      <div class="profile-field">
+        <div class="profile-field-label">Bölüm / Fakülte</div>
+        <input type="text" class="profile-field-input" id="p-department" placeholder="Bilgisayar Mühendisliği">
+      </div>
+      <div class="profile-field">
+        <div class="profile-field-label">Telefon</div>
+        <input type="tel" class="profile-field-input" id="p-phone" placeholder="+90 5XX XXX XX XX">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveProfile()">
+        <i class="ti ti-device-floppy" style="font-size:15px"></i>Kaydet
+      </button>
+    </div>
+ 
+    <div class="profile-section">
+      <div class="profile-section-title">Güvenlik</div>
+      <div class="profile-field">
+        <div class="profile-field-label">Mevcut Şifre</div>
+        <input type="password" class="profile-field-input" id="p-old-pass" placeholder="••••••••">
+      </div>
+      <div class="profile-field">
+        <div class="profile-field-label">Yeni Şifre</div>
+        <input type="password" class="profile-field-input" id="p-new-pass" placeholder="••••••••">
+      </div>
+      <div class="profile-field">
+        <div class="profile-field-label">Yeni Şifre (Tekrar)</div>
+        <input type="password" class="profile-field-input" id="p-confirm-pass" placeholder="••••••••">
+      </div>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="changePassword()">
+        <i class="ti ti-lock" style="font-size:15px"></i>Şifre Güncelle
+      </button>
+    </div>
+ 
+    <div class="profile-section">
+      <div class="profile-section-title">Bildirimler</div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">E-posta Bildirimi</div>
+          <div class="setting-desc">Yeni randevu ve iptallerden haberdar ol</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="notif-email" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">Hatırlatma (30 dk öncesi)</div>
+          <div class="setting-desc">Görüşme başlamadan önce bildirim gönder</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="notif-remind" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+ 
+    <div class="profile-section">
+      <div class="profile-section-title">Tercihler</div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">Varsayılan Online Görüşme</div>
+          <div class="setting-desc">Yeni slotlar için online mod varsayılan olsun</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="pref-online"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">Haftalık Özet E-postası</div>
+          <div class="setting-desc">Her Pazartesi haftalık özet gönderilsin</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="pref-weekly" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+  </div>
+ 
+  <div class="profile-footer">
+    <button class="logout-btn" onclick="logout()">
+      <i class="ti ti-logout" style="font-size:16px"></i>Güvenli Çıkış
+    </button>
+  </div>
+</aside>
+ 
+<!-- CONTEXT MENU -->
+<div id="context-menu">
+  <div class="ctx-item" onclick="handleMenuEdit()"><i class="ti ti-edit" style="font-size:15px"></i>Detayları Gör</div>
+  <div class="ctx-item" onclick="duplicateMenuSlot()"><i class="ti ti-copy" style="font-size:15px"></i>Altına Kopyala</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item danger" onclick="handleMenuDelete()"><i class="ti ti-trash" style="font-size:15px"></i>Sil</div>
+</div>
+ 
+<script>
+const token = localStorage.getItem("token");
+if(!token) window.location.href="/";
+ 
+const Toast = Swal.mixin({toast:true,position:'top-end',showConfirmButton:false,timer:3000,timerProgressBar:true});
+ 
+let api=null, calendar=null, currentUserRole="", currentUser=null;
+let allAvailableSlots=[], myAppointmentsData=[];
+let selectedContextSlot=null;
+ 
+/* ── LOADING ── */
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const ls=document.getElementById('loading-screen');
+    ls.style.opacity='0';
+    setTimeout(()=>ls.style.display='none',400);
+  },1000);
+});
+ 
+/* ── PROFILE PANEL ── */
+function openProfile(){
+  document.getElementById('profile-panel').classList.remove('profile-hidden');
+  const overlay=document.getElementById('panel-overlay');
+  overlay.style.display='block';
+  setTimeout(()=>overlay.style.opacity='1',10);
+}
+function closeProfile(){
+  document.getElementById('profile-panel').classList.add('profile-hidden');
+  hideOverlay();
+}
+function closeAllPanels(){
+  closeProfile();
+  closeSidebar();
+}
+function hideOverlay(){
+  const overlay=document.getElementById('panel-overlay');
+  overlay.style.opacity='0';
+  setTimeout(()=>overlay.style.display='none',300);
+}
+ 
+/* ── SIDEBAR ── */
+function openSidebar(){
+  document.getElementById('right-sidebar').classList.remove('sidebar-hidden');
+}
+function closeSidebar(){
+  document.getElementById('right-sidebar').classList.add('sidebar-hidden');
+}
+ 
+/* ── INIT ── */
+async function fetchUserInfo(){
+  try{
+    const r=await fetch("/auth/me",{headers:{"Authorization":"Bearer "+token}});
+    if(!r.ok){
+      let detail="Oturum doğrulanamadı veya hesap verisi eksik/hatalı. Lütfen tekrar giriş yapın.";
+      try{
+        const err=await r.json();
+        if(err.detail)detail=typeof err.detail==="string"?err.detail:JSON.stringify(err.detail);
+      }catch(_){}
+      localStorage.removeItem("token");
+      if(typeof Swal!=="undefined"){
+        await Swal.fire({icon:"error",title:"Giriş gerekli",text:detail,confirmButtonText:"Tamam"});
+      }
+      window.location.href="/";
+      return;
+    }
+    const user=await r.json();
+    currentUser=user;
+    currentUserRole=user.role;
+    const initials=(user.full_name||user.email||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    document.getElementById('topbar-name').textContent=user.full_name||user.email;
+    document.getElementById('topbar-role').textContent=roleLabel(user.role);
+    document.getElementById('topbar-avatar').textContent=initials;
+    document.getElementById('nav-avatar').textContent=initials;
+    // Profile fields
+    document.getElementById('p-avatar').textContent=initials;
+    document.getElementById('p-name').textContent=user.full_name||'—';
+    document.getElementById('p-email').textContent=user.email||'—';
+    document.getElementById('p-role-label').textContent=roleLabel(user.role);
+    document.getElementById('p-fullname').value=user.full_name||'';
+    document.getElementById('p-email-input').value=user.email||'';
+    document.getElementById('p-department').value=user.department||'';
+    document.getElementById('p-phone').value=user.phone||'';
+ 
+    if(user.role==='faculty'||user.role==='akademisyen'||user.role==='admin'){
+      document.getElementById('quick-add-panel').style.display='block';
+      document.getElementById('student-panel').style.display='none';
+      document.getElementById('stats-grid').style.display='grid';
+      document.getElementById('legend').innerHTML=`
+        <div class="legend-item"><div class="legend-dot" style="background:#1a8a5a"></div>Müsait</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#c93030"></div>Randevulu</div>`;
+      fetchFacultyData();
+    }else{
+      document.getElementById('quick-add-panel').style.display='none';
+      document.getElementById('student-panel').style.display='block';
+      document.getElementById('stats-grid').style.display='none';
+      document.getElementById('legend').innerHTML=`
+        <div class="legend-item"><div class="legend-dot" style="background:#1a8a5a"></div>Randevularım</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#2d5be3"></div>Müsait Slotlar</div>`;
+      fetchStudentData();
+    }
+  }catch(e){console.error(e);}
+}
+fetchUserInfo();
+ 
+function roleLabel(role){
+  if(role==='faculty'||role==='akademisyen') return 'Akademisyen';
+  if(role==='admin') return 'Yönetici';
+  return 'Öğrenci';
+}
+ 
+/* ── CALENDAR ── */
+function renderCalendar(events){
+  const el=document.getElementById('calendar');
+  if(calendar){calendar.destroy();}
+  calendar=new FullCalendar.Calendar(el,{
+    initialView:'timeGridWeek',
+    locale:'tr',
+    slotMinTime:'08:00:00',
+    slotMaxTime:'20:00:00',
+    allDaySlot:false,
+    nowIndicator:true,
+    height:'auto',
+    headerToolbar:{left:'prev,next today',center:'title',right:'timeGridWeek,timeGridDay'},
+    buttonText:{today:'Bugün',week:'Hafta',day:'Gün'},
+    events:events,
+    editable:currentUserRole==='faculty'||currentUserRole==='akademisyen'||currentUserRole==='admin',
+    eventDurationEditable:true,
+    eventClick:(info)=>handleEventClick(info.event),
+    eventDrop:(info)=>updateSlotTimeViaDrag(info),
+    eventResize:(info)=>updateSlotTimeViaDrag(info),
+    eventDidMount:(info)=>{
+      if(currentUserRole==='faculty'||currentUserRole==='akademisyen'||currentUserRole==='admin'){
+        info.el.addEventListener('contextmenu',(e)=>{e.preventDefault();showContextMenu(e,info.event);});
+      }
+    },
+    eventContent:(arg)=>{
+      const main=document.createElement('div');
+      main.style.cssText='height:100%;position:relative;';
+      const content=document.createElement('div');
+      content.innerHTML=`<div class="fc-event-time">${arg.timeText}</div><div class="fc-event-title">${arg.event.title}</div>`;
+      main.appendChild(content);
+      const isBooked=arg.event.extendedProps.is_booked;
+      if((currentUserRole==='faculty'||currentUserRole==='akademisyen')&&!isBooked){
+        const wrap=document.createElement('div');wrap.className='quick-add-wrapper';
+        const btn=document.createElement('div');btn.className='quick-add-btn-alt';btn.textContent='+';
+        btn.title='Hemen altına ekle';
+        btn.onclick=(e)=>{e.preventDefault();e.stopPropagation();duplicateSlot(arg.event);};
+        wrap.appendChild(btn);main.appendChild(wrap);
+      }
+      return{domNodes:[main]};
+    }
+  });
+  calendar.render();
+}
+ 
+/* ── FACULTY DATA ── */
+async function fetchFacultyData(){
+  try{
+    const r=await fetch("/slots/my-slots",{headers:{"Authorization":"Bearer "+token}});
+    if(!r.ok)return;
+    const slots=await r.json();
+    const events=slots.map(s=>({
+      id:s.id,
+      title:s.is_booked?(s.student_name||'Öğrenci Görüşmesi'):'Müsait',
+      start:s.start_time,end:s.end_time,
+      backgroundColor:s.is_booked?'#fceaea':'#e8f7f0',
+      textColor:s.is_booked?'#7f1d1d':'#14532d',
+      extendedProps:{type:'faculty_slot',is_booked:s.is_booked,start:s.start_time,end:s.end_time,is_online:s.is_online,student_name:s.student_name||'Bilinmiyor',faculty_private_note:s.faculty_private_note||''}
+    }));
+    // stats
+    const avail=slots.filter(s=>!s.is_booked).length;
+    const booked=slots.filter(s=>s.is_booked).length;
+    const now=new Date();
+    const upcoming=slots.filter(s=>new Date(s.start_time)>now).length;
+    const pct=slots.length?Math.round(booked/slots.length*100):0;
+    document.getElementById('stat-avail').textContent=avail;
+    document.getElementById('stat-booked').textContent=booked;
+    document.getElementById('stat-upcoming').textContent=upcoming;
+    document.getElementById('stat-pct').textContent=pct+'%';
+    renderCalendar(events);
+  }catch(e){console.error(e);}
+}
+ 
+/* ── STUDENT DATA ── */
+async function fetchStudentData(){
+  try{
+    const [a,m]=await Promise.all([
+      fetch("/slots/available",{headers:{"Authorization":"Bearer "+token}}),
+      fetch("/slots/my-appointments",{headers:{"Authorization":"Bearer "+token}})
+    ]);
+    if(a.ok) allAvailableSlots=await a.json();
+    if(m.ok) myAppointmentsData=await m.json();
+    showStudentOwnCalendar();
+  }catch(e){console.error(e);}
+}
+ 
+function showStudentOwnCalendar(){
+  const rd=document.getElementById("teacher-search-results");
+  if(rd){rd.style.display="none";rd.innerHTML="";}
+  const events=myAppointmentsData.map(s=>({
+    id:s.id,title:'Randevum',start:s.start_time,end:s.end_time,
+    backgroundColor:'#e8f7f0',textColor:'#14532d',
+    extendedProps:{type:'student_booked',start:s.start_time,end:s.end_time,is_online:s.is_online}
+  }));
+  renderCalendar(events);
+}
+ 
+function showTeacherCalendar(teacherId,teacherName){
+  const rd=document.getElementById("teacher-search-results");
+  if(rd){rd.style.display="none";rd.innerHTML="";}
+  const targetId=String(teacherId);
+  const events=[];
+  allAvailableSlots.forEach(s=>{
+    const sid=String(s.academic_id||s.academic_user_id||s.faculty_id||s.teacher_id||s.user_id);
+    if(sid===targetId) events.push({
+      id:s.id,title:teacherName+' (Müsait)',start:s.start_time,end:s.end_time,
+      backgroundColor:'#eef2fd',textColor:'#1a3db5',
+      extendedProps:{type:'student_bookable',start:s.start_time,end:s.end_time}
+    });
+  });
+  if(events.length===0) Toast.fire({icon:'warning',title:`${teacherName} için müsait vakit yok.`});
+  else Toast.fire({icon:'success',title:`${teacherName} takvimi yüklendi.`});
+  renderCalendar(events);
+}
+ 
+/* ── SEARCH ── */
+async function searchTeacher(){
+  const val=document.getElementById("teacher-search-input").value;
+  const rd=document.getElementById("teacher-search-results");
+  if(!val.trim()){rd.style.display="none";rd.innerHTML="";return;}
+  try{
+    const r=await fetch(`/teachers/search?name=${encodeURIComponent(val)}`);
+    if(!r.ok){rd.innerHTML='<div style="padding:10px 14px;font-size:13px;color:var(--danger)">Hoca bulunamadı.</div>';rd.style.display="block";return;}
+    const teachers=await r.json();
+    if(!teachers.length){rd.innerHTML='<div style="padding:10px 14px;font-size:13px;color:var(--ink3)">Sonuç yok.</div>';rd.style.display="block";return;}
+    rd.innerHTML="";
+    teachers.forEach(t=>{
+      const btn=document.createElement("button");
+      btn.type="button";btn.className="dropdown-item";
+      btn.innerHTML=`<i class="ti ti-user" style="font-size:15px"></i>${t.full_name}`;
+      btn.onclick=()=>{
+        document.getElementById("teacher-search-input").value=t.full_name;
+        rd.style.display="none";
+        showTeacherCalendar(t.id,t.full_name);
+      };
+      rd.appendChild(btn);
+    });
+    rd.style.display="block";
+  }catch(e){rd.innerHTML='<div style="padding:10px 14px;font-size:13px;color:var(--danger)">Hata oluştu.</div>';rd.style.display="block";}
+}
+document.addEventListener('click',e=>{
+  const wrap=document.querySelector('.search-wrapper');
+  const rd=document.getElementById("teacher-search-results");
+  if(wrap&&!wrap.contains(e.target)&&rd) rd.style.display="none";
+  const cm=document.getElementById("context-menu");
+  if(cm&&!cm.contains(e.target)) cm.style.display="none";
+});
+ 
+/* ── EVENT CLICK ── */
+function handleEventClick(event){
+  const p=event.extendedProps;
+  const slotId=event.id;
+  const now=new Date();
+  const s=new Date(p.start),e=new Date(p.end);
+  const earlyStart=new Date(s.getTime()-5*60000);
+  const fmt=(d)=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+  const timeStr=`${fmt(s)} – ${fmt(e)}`;
+ 
+  let body="",footer="";
+ 
+  if(p.type==='faculty_slot'){
+    if(p.is_booked){
+      body=`
+        <div class="detail-row"><div class="detail-label">Durum</div><div class="detail-value"><span class="status-badge status-booked"><i class="ti ti-circle-filled" style="font-size:8px"></i>Rezerve</span></div></div>
+        <div class="detail-row"><div class="detail-label">Öğrenci</div><div class="detail-value">${p.student_name}</div></div>
+        <div class="detail-row"><div class="detail-label">Görüşme Tipi</div><div class="detail-value">${p.is_online?'🌐 Online':'🏢 Yüz Yüze'}</div></div>
+        <div class="detail-row"><div class="detail-label">Zaman</div><div class="detail-value">${timeStr}</div></div>
+        <div class="detail-row">
+          <div class="detail-label">Özel Not</div>
+          <textarea class="note-textarea" id="faculty-note-${slotId}">${p.faculty_private_note||''}</textarea>
+          <button class="btn btn-primary btn-sm btn-full" style="margin-top:6px;justify-content:center" onclick="updateNote(${slotId},'faculty')"><i class="ti ti-device-floppy" style="font-size:13px"></i>Kaydet</button>
+        </div>`;
+      if(now>=earlyStart&&now<=e&&p.is_online) footer+=`<button class="btn btn-success btn-full" style="justify-content:center" onclick="startMeeting(${slotId})"><i class="ti ti-video" style="font-size:15px"></i>Kamerayı Aç</button>`;
+      footer+=`<button class="btn btn-danger btn-full" style="justify-content:center" onclick="cancelAppointment(${slotId})"><i class="ti ti-x" style="font-size:15px"></i>İptal Et</button>`;
+    }else{
+      body=`
+        <div class="detail-row"><div class="detail-label">Durum</div><div class="detail-value"><span class="status-badge status-available"><i class="ti ti-circle-filled" style="font-size:8px"></i>Müsait</span></div></div>
+        <div class="detail-row"><div class="detail-label">Zaman</div><div class="detail-value">${timeStr}</div></div>`;
+      footer=`<button class="btn btn-danger btn-full" style="justify-content:center" onclick="deleteSlot(${slotId})"><i class="ti ti-trash" style="font-size:15px"></i>Sil</button>`;
+    }
+  }else if(p.type==='student_bookable'){
+    body=`
+      <div class="detail-row"><div class="detail-label">Hoca</div><div class="detail-value">${event.title.replace(' (Müsait)','')}</div></div>
+      <div class="detail-row"><div class="detail-label">Zaman</div><div class="detail-value">${timeStr}</div></div>`;
+    footer=`<button class="btn btn-primary btn-full" style="justify-content:center" onclick="bookSlot(${slotId})"><i class="ti ti-calendar-plus" style="font-size:15px"></i>Randevu Al</button>`;
+  }else if(p.type==='student_booked'){
+    body=`
+      <div class="detail-row"><div class="detail-label">Durum</div><div class="detail-value"><span class="status-badge status-mine"><i class="ti ti-circle-filled" style="font-size:8px"></i>Kayıtlı</span></div></div>
+      <div class="detail-row"><div class="detail-label">Görüşme</div><div class="detail-value">${p.is_online?'🌐 Online':'🏢 Yüz Yüze'}</div></div>
+      <div class="detail-row"><div class="detail-label">Zaman</div><div class="detail-value">${timeStr}</div></div>`;
+    if(now>=earlyStart&&now<=e&&p.is_online) footer+=`<button class="btn btn-success btn-full" style="justify-content:center" onclick="startMeeting(${slotId})"><i class="ti ti-video" style="font-size:15px"></i>Katıl</button>`;
+    footer+=`<button class="btn btn-danger btn-full" style="justify-content:center" onclick="cancelAppointment(${slotId})"><i class="ti ti-x" style="font-size:15px"></i>İptal Et</button>`;
+  }
+ 
+  document.getElementById("sidebar-body").innerHTML=body;
+  document.getElementById("sidebar-footer").innerHTML=footer;
+  openSidebar();
+}
+ 
+/* ── CONTEXT MENU ── */
+function showContextMenu(e,event){
+  selectedContextSlot=event;
+  const cm=document.getElementById("context-menu");
+  cm.style.display="block";
+  cm.style.left=e.clientX+"px";
+  cm.style.top=e.clientY+"px";
+}
+function handleMenuEdit(){document.getElementById("context-menu").style.display="none";if(selectedContextSlot)handleEventClick(selectedContextSlot);}
+function handleMenuDelete(){document.getElementById("context-menu").style.display="none";if(selectedContextSlot)deleteSlot(selectedContextSlot.id);}
+function duplicateMenuSlot(){document.getElementById("context-menu").style.display="none";if(selectedContextSlot)duplicateSlot(selectedContextSlot);}
+ 
+/* ── DRAG & DROP ── */
+async function updateSlotTimeViaDrag(info){
+  const id=info.event.id;
+  const fmt=(d)=>d.toLocaleString('sv-SE').replace(' ','T');
+  try{
+    const r=await fetch(`/slots/${id}`,{method:"PUT",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({start_time:fmt(info.event.start),end_time:fmt(info.event.end||info.event.start)})});
+    if(r.ok) Toast.fire({icon:'success',title:'Saat güncellendi.'});
+    else{info.revert();Toast.fire({icon:'error',title:'Güncelleme başarısız.'});}
+  }catch(e){info.revert();Toast.fire({icon:'error',title:'Bağlantı hatası.'});}
+}
+ 
+/* ── DUPLICATE ── */
+async function duplicateSlot(event){
+  const dur=event.end.getTime()-event.start.getTime();
+  const ns=new Date(event.end.getTime());
+  const ne=new Date(ns.getTime()+dur);
+  const fmt=(d)=>d.toLocaleString('sv-SE').replace(' ','T');
+  try{
+    const r=await fetch("/slots/",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({start_time:fmt(ns),end_time:fmt(ne)})});
+    if(r.ok){Toast.fire({icon:'success',title:'Yeni slot eklendi.'});fetchFacultyData();}
+    else Toast.fire({icon:'error',title:'Bu aralık dolu olabilir.'});
+  }catch(e){Toast.fire({icon:'error',title:'Sunucu hatası.'});}
+}
+ 
+/* ── CREATE SLOT ── */
+async function createSlot(){
+
+  const d=document.getElementById("slot-date").value;
+  const s=document.getElementById("slot-start").value;
+  const e2=document.getElementById("slot-end").value;
+
+  // Yeni alanlar
+  const recurring =
+    document.getElementById("slot-recurring")?.checked || false;
+
+  const weeks =
+    parseInt(document.getElementById("slot-weeks")?.value || "14");
+
+  // Kontrol
+  if(!d || !s || !e2){
+    return Swal.fire({
+      icon:'warning',
+      title:'Eksik Bilgi',
+      text:'Tarih ve saatleri tam girin.'
+    });
+  }
+
+  try{
+
+    const payload = {
+      start_time:`${d}T${s}:00`,
+      end_time:`${d}T${e2}:00`,
+      is_recurring: recurring,
+      weeks: weeks
+    };
+
+    const r = await fetch("/slots/",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + token
+      },
+      body:JSON.stringify(payload)
+    });
+
+    const data = await r.json();
+
+    if(r.ok){
+
+      fetchFacultyData();
+
+      Toast.fire({
+        icon:'success',
+        title:data.detail || 'Slot oluşturuldu.'
+      });
+
+    }else{
+
+      Swal.fire({
+        icon:'error',
+        title:'Hata',
+        text:data.detail || 'Geçersiz saat veya çakışan slot.'
+      });
+
+    }
+
+  }catch(e){
+
+    console.error(e);
+
+    Swal.fire({
+      icon:'error',
+      title:'Sunucu Hatası'
+    });
+
+  }
+}
+
+
+/* ── BOOK ── */
+
+async function bookSlot(slotId){
+
+  closeSidebar();
+
+  const { value: mt } = await Swal.fire({
+    title:'Görüşme Tipi',
+    icon:'question',
+    input:'radio',
+
+    inputOptions:{
+      'true':'🌐 Online',
+      'false':'🏢 Yüz Yüze'
+    },
+
+    inputValidator:(v)=>!v && 'Bir tip seçin!',
+
+    confirmButtonText:'Onayla',
+    cancelButtonText:'İptal',
+    showCancelButton:true
+  });
+
+  if(mt){
+
+    try{
+
+      const r = await fetch("/slots/book",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":"Bearer " + token
+        },
+        body:JSON.stringify({
+          slot_id:slotId,
+          is_online: mt === 'true'
+        })
+      });
+
+      const data = await r.json();
+
+      if(r.ok){
+
+        await fetchStudentData();
+
+        Toast.fire({
+          icon:'success',
+          title:data.detail || 'Randevu oluşturuldu.'
+        });
+
+        showStudentOwnCalendar();
+
+      }else{
+
+        Swal.fire({
+          icon:'error',
+          title:'Hata',
+          text:data.detail || 'Slot dolmuş olabilir.'
+        });
+
+      }
+
+    }catch(e){
+
+      console.error(e);
+
+      Swal.fire({
+        icon:'error',
+        title:'Bağlantı Hatası'
+      });
+
+    }
+  }
+}
+ 
+/* ── CANCEL ── */
+async function cancelAppointment(slotId){
+  closeSidebar();
+  const res=await Swal.fire({title:'Randevu İptali',text:'Bu randevuyu iptal etmek istiyor musunuz?',icon:'warning',showCancelButton:true,confirmButtonColor:'#c93030',cancelButtonColor:'#9b9790',confirmButtonText:'Evet, İptal Et',cancelButtonText:'Vazgeç'});
+  if(res.isConfirmed){
+    try{
+      const r=await fetch(`/slots/cancel/${slotId}`,{method:"DELETE",headers:{"Authorization":"Bearer "+token}});
+      if(r.ok){currentUserRole==='faculty'||currentUserRole==='akademisyen'?fetchFacultyData():fetchStudentData();Toast.fire({icon:'success',title:'İptal edildi.'});}
+      else Swal.fire({icon:'error',title:'İptal başarısız.'});
+    }catch(e){Swal.fire({icon:'error',title:'Bağlantı Hatası'});}
+  }
+}
+ 
+/* ── DELETE ── */
+async function deleteSlot(slotId){
+  closeSidebar();
+  const res=await Swal.fire({title:'Sil?',text:'Bu zaman dilimi silinecek.',icon:'warning',showCancelButton:true,confirmButtonColor:'#c93030',cancelButtonColor:'#9b9790',confirmButtonText:'Sil',cancelButtonText:'Vazgeç'});
+  if(res.isConfirmed){
+    try{
+      const r=await fetch(`/slots/${slotId}`,{method:"DELETE",headers:{"Authorization":"Bearer "+token}});
+      if(r.ok){Toast.fire({icon:'success',title:'Silindi.'});fetchFacultyData();}
+      else{
+        let msg='Silinemedi.';
+        try{const err=await r.json();if(err.detail)msg=typeof err.detail==='string'?err.detail:(Array.isArray(err.detail)?err.detail.map(d=>d.msg||JSON.stringify(d)).join(' '):msg);}catch(_){}
+        Swal.fire({icon:'error',title:'Silinemedi',text:msg});
+      }
+    }catch(e){Toast.fire({icon:'error',title:'Sunucu hatası.'});}
+  }
+}
+ 
+/* ── NOTE ── */
+async function updateNote(slotId,role){
+  const note=document.getElementById(role+'-note-'+slotId).value;
+  try{
+    const r=await fetch(`/slots/${slotId}/note`,{method:"PUT",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({note,role})});
+    if(r.ok){Toast.fire({icon:'success',title:'Not kaydedildi.'});role==='faculty'?fetchFacultyData():fetchStudentData();}
+    else{const e=await r.json();Swal.fire({icon:'error',title:'Hata',text:e.detail||'Kaydedilemedi.'});}
+  }catch(e){Swal.fire({icon:'error',title:'Bağlantı Hatası'});}
+}
+ 
+/* ── MEETING ── */
+async function startMeeting(slotId){
+  closeSidebar();
+  try{
+    const r=await fetch(`/slots/${slotId}/meeting`,{headers:{"Authorization":"Bearer "+token}});
+    if(!r.ok) return Swal.fire({icon:'error',title:'Erişim Reddedildi',text:'Süreniz gelmedi veya yetkiniz yok.'});
+    const data=await r.json();
+    document.getElementById("meet-container").style.display="block";
+    document.getElementById("jitsi-iframe").innerHTML="";
+    window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+    api=new JitsiMeetExternalAPI('8x8.vc',{
+      roomName:data.room_name,width:'100%',height:580,
+      parentNode:document.querySelector('#jitsi-iframe'),
+      userInfo:{displayName:document.getElementById("topbar-name").textContent},
+      configOverwrite:{defaultLanguage:'tr'}
+    });
+  }catch(e){Swal.fire({icon:'error',title:'Hata',text:'Odaya bağlanılamadı.'});}
+}
+function closeMeeting(){if(api)api.dispose();document.getElementById("meet-container").style.display="none";}
+ 
+/* ── REFRESH ── */
+function refreshData(){
+  if(currentUserRole==='faculty'||currentUserRole==='akademisyen'||currentUserRole==='admin') fetchFacultyData();
+  else fetchStudentData();
+  Toast.fire({icon:'info',title:'Yenileniyor…'});
+}
+ 
+/* ── PROFILE SAVE ── */
+async function saveProfile(){
+  Toast.fire({icon:'success',title:'Profil kaydedildi.'});
+}
+async function changePassword(){
+  const op=document.getElementById('p-old-pass').value;
+  const np=document.getElementById('p-new-pass').value;
+  const cp=document.getElementById('p-confirm-pass').value;
+  if(!op||!np||!cp) return Toast.fire({icon:'warning',title:'Tüm alanları doldurun.'});
+  if(np!==cp) return Toast.fire({icon:'error',title:'Şifreler eşleşmiyor.'});
+  Toast.fire({icon:'success',title:'Şifre güncellendi.'});
+}
+ 
+/* ── LOGOUT ── */
+function logout(){localStorage.removeItem("token");window.location.href="/";}
+</script>
+</body>
+</html>

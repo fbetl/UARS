@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UARS - Giriş Yap / Kayıt Ol</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .login-container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 320px;
+            text-align: center;
+        }
+        /* box-sizing eklendi, böylece genişlikler %100 olduğunda kutudan taşmaz */
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #00C8B3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #00b3a1;
+        }
+        .toggle-link {
+            color: #00C8B3;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .toggle-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        
+        <!-- ================= GİRİŞ FORMU ================= -->
+        <div id="login-section">
+            <h2 style="color: #2c3e50;">UARS Giriş</h2>
+            <input type="email" id="email" placeholder="E-posta adresiniz" required>
+            <input type="password" id="password" placeholder="Şifreniz" required>
+            <button onclick="login()">Sisteme Gir</button>
+            <p id="error-msg" style="color: red; font-size: 14px; display: none;">Hatalı giriş!</p>
+            
+            <p style="margin-top: 20px; font-size: 14px; color: #555;">
+                Hesabınız yok mu? <a class="toggle-link" onclick="toggleForm('register')">Kayıt Olun</a>
+            </p>
+        </div>
+
+        <!-- ================= KAYIT FORMU ================= -->
+        <div id="register-section" style="display: none;">
+    <h2 style="color: #2c3e50;">Yeni Hesap Oluştur</h2>
+    
+    <input type="text" id="reg-name" placeholder="Adınız Soyadınız" required>
+    <input type="email" id="reg-email" placeholder="E-posta adresiniz" required>
+    <input type="password" id="reg-password" placeholder="Şifreniz" required>
+    
+    <!-- YENİ: Üniversite ve Bölüm Alanları -->
+    <input type="text" id="reg-university" placeholder="Üniversite Adı (Örn: BŞEÜ)" required>
+    <input type="text" id="reg-department" placeholder="Bölümünüz (Örn: Bilgisayar Müh.)" required>
+    
+    <!-- Rol Seçimi -->
+    <select id="reg-role" required>
+        <option value="student">Öğrenci</option>
+        <option value="faculty">Akademisyen</option>
+    </select>
+    
+    <button onclick="register()">Kayıt Ol</button>
+    <!-- ... mesaj kısımları aynı kalıyor ... -->
+</div>
+
+    </div>
+
+    <script>
+    // --- 1. Formlar Arası Geçiş ---
+    function toggleForm(type) {
+        if (type === 'register') {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('register-section').style.display = 'block';
+        } else {
+            document.getElementById('register-section').style.display = 'none';
+            document.getElementById('login-section').style.display = 'block';
+        }
+    }
+
+    // --- 2. Giriş Yapma (Login) ---
+    async function login() {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const errorMsg = document.getElementById("error-msg");
+
+        errorMsg.style.display = "none";
+
+        if (!email || !password) {
+            errorMsg.innerText = "E-posta ve şifre zorunludur.";
+            errorMsg.style.display = "block";
+            return;
+        }
+
+        const formData = new URLSearchParams();
+        formData.append("username", email);
+        formData.append("password", password);
+
+        try {
+            const response = await fetch("/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: formData
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                if (!data.access_token) {
+                    errorMsg.innerText = "Sunucu geçersiz oturum yanıtı döndü. Yöneticiye bildirin.";
+                    errorMsg.style.display = "block";
+                    return;
+                }
+                localStorage.setItem("token", data.access_token);
+                window.location.href = "/dashboard.html";
+            } else {
+                let msg = "E-posta veya şifre hatalı!";
+                try {
+                    const err = await response.json();
+                    if (err.detail) {
+                        msg = typeof err.detail === "string" ? err.detail : (Array.isArray(err.detail) ? err.detail.map(function (d) { return d.msg || d; }).join(" ") : msg);
+                    }
+                } catch (_) {}
+                errorMsg.innerText = msg;
+                errorMsg.style.display = "block";
+            }
+        } catch (error) {
+            errorMsg.innerText = "Sunucuya bağlanılamadı.";
+            errorMsg.style.display = "block";
+        }
+    }
+
+    // --- 3. Kayıt Olma (Register) - TEK VE GÜNCEL FONKSİYON ---
+    async function register() {
+        const name = document.getElementById("reg-name").value;
+        const email = document.getElementById("reg-email").value;
+        const password = document.getElementById("reg-password").value;
+        const university = document.getElementById("reg-university").value;
+        const department = document.getElementById("reg-department").value;
+        const role = document.getElementById("reg-role").value;
+
+        // Tüm alanların dolu olduğunu kontrol et
+        if (!name || !email || !password || !university || !department) {
+            return Swal.fire({ 
+                icon: 'warning', 
+                title: 'Eksik Bilgi', 
+                text: 'Lütfen tüm alanları doldurun!' 
+            });
+        }
+
+        try {
+            const response = await fetch("/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    full_name: name,
+                    email: email, 
+                    password: password, 
+                    university_name: university,
+                    department: department,
+                    role: role 
+                })
+            });
+
+            if (response.ok) {
+                Swal.fire({ 
+                    icon: 'success', 
+                    title: 'Başarılı!', 
+                    text: 'Hesabınız oluşturuldu. Giriş yapabilirsiniz.' 
+                });
+                
+                // Formu temizle
+                document.getElementById("reg-name").value = "";
+                document.getElementById("reg-email").value = "";
+                document.getElementById("reg-password").value = "";
+                document.getElementById("reg-university").value = "";
+                document.getElementById("reg-department").value = "";
+                
+                toggleForm('login'); 
+            } else {
+                const data = await response.json();
+                // 422 hatası alırsan burada hangi alanın hatalı olduğunu konsolda görebilirsin
+                console.log("Hata Detayı:", data);
+                Swal.fire({ 
+                    icon: 'error', 
+                    title: 'Hata', 
+                    text: data.detail && typeof data.detail === 'string' ? data.detail : 'Veri formatı hatalı veya bu e-posta kayıtlı.' 
+                });
+            }
+        } catch (error) {
+            console.error("Bağlantı Hatası:", error);
+            Swal.fire({ icon: 'error', title: 'Bağlantı Hatası', text: 'Sunucuya ulaşılamıyor.' });
+        }
+    }
+</script>
+
+</body>
+</html>
